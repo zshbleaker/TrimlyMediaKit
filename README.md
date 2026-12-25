@@ -27,7 +27,7 @@ With SwiftPM, in `Package.swift`:
 ```swift
 platforms: [.macOS(.v26), .iOS(.v26)],  // and .tvOS(.v26), .visionOS(.v26)
 dependencies: [
-    .package(url: "https://github.com/zshbleaker/TrimlyMediaKit", from: "1.0.0"),
+    .package(url: "https://github.com/zshbleaker/TrimlyMediaKit", from: "1.1.0"),
 ],
 targets: [
     .target(name: "MyTarget", dependencies: [.product(name: "TrimlyMediaKit", package: "TrimlyMediaKit")]),
@@ -42,6 +42,14 @@ The product is a dynamic library. In an app with extensions, **link it everywher
 embed it once**: add the product to every target that imports it, and let only the app
 embed `TrimlyMediaKit.framework`. Libraries that depend on it, such as Trimly360Kit and
 TrimlyLUTKit, link the same framework, so every type exists once.
+
+## Test fixtures
+
+From 1.1.0, add the product `TrimlyMediaKitTestSupport` to a test target to
+build synthetic MP4, Insta360, GoPro and DJI containers in memory. For example,
+`GoProStub.file(bitDepth: 10)` returns a `Data` value for a parser test. The
+files contain no playable video. The product has no resources or dependencies
+and the runtime library does not link it.
 
 ## Examples
 

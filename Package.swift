@@ -17,10 +17,12 @@ let package = Package(
         // and its other frameworks share, so that every type exists once. With
         // automatic linkage Xcode would name the framework after a hash.
         .library(name: "TrimlyMediaKit", type: .dynamic, targets: ["TrimlyMediaKit"]),
+        .library(name: "TrimlyMediaKitTestSupport", targets: ["TrimlyMediaKitTestSupport"]),
     ],
     targets: [
         .target(name: "TrimlyMediaKit", swiftSettings: swiftSettings),
-        .testTarget(name: "TrimlyMediaKitTests", dependencies: ["TrimlyMediaKit"], swiftSettings: swiftSettings),
+        .target(name: "TrimlyMediaKitTestSupport", swiftSettings: swiftSettings),
+        .testTarget(name: "TrimlyMediaKitTests", dependencies: ["TrimlyMediaKit", "TrimlyMediaKitTestSupport"], swiftSettings: swiftSettings),
     ],
     swiftLanguageModes: [.v6]
 )

@@ -6,6 +6,9 @@ below are under `Sources/TrimlyMediaKit/`.
 
 ## raw360-formats
 
+The synthetic file builders in `Sources/TrimlyMediaKitTestSupport/` follow
+`test/fixtures/`, including the published Insta360 X3 and DJI Osmo 360 calibration values.
+
 The upstream: https://github.com/freeKC/raw360-formats (Dart, by FreeKC). Ported from its `lib/src/`, `docs/` and
 `test/`, function by function or rule by rule: `Formats/Insta360Trailer.swift` (the trailer and the calibration
 strings), `Formats/ProtobufWireReader.swift` and the camera colour profiles in `Formats/ColorProfile/`.

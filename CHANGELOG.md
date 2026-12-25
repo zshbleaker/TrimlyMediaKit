@@ -3,6 +3,16 @@
 All notable changes to this package are described here. It follows
 [Semantic Versioning](https://semver.org).
 
+## [1.1.0] - 2026-12-25
+
+What the same file gives now:
+
+- Camera body, colour profile and recording boundaries: unchanged.
+- Video colour classification and its stored form: unchanged.
+- Frame duration: unchanged.
+
+Adds `TrimlyMediaKitTestSupport` for synthetic MP4, Insta360, GoPro and DJI files.
+
 ## [1.0.1] - 2026-12-25
 
 What the same file gives now:
