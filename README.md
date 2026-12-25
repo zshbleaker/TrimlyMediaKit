@@ -107,10 +107,9 @@ a major version.
 ## Symbols for Trimly360Kit
 
 Some symbols are `@_spi(Trimly360Kit) public`: the box walker, the sample table, the
-Insta360 trailer reader and the like. They exist so that Trimly360Kit, in another
-package, can use them. They are not part of the API, carry no compatibility promise
-and change in any release. Trimly360Kit depends on this package with a version range
-that keeps them in step. Do not import them.
+Insta360 trailer reader and the like. Trimly360Kit uses them across package boundaries.
+Keep these symbols and the shared test fixtures source-compatible within a major
+version of TrimlyMediaKit. Other clients use the public API.
 
 ## Licence
 

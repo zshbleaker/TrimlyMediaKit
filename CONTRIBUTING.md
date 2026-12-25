@@ -43,7 +43,9 @@ their caches away.
 needs. A damaged or hostile file must not make it read more, or allocate without limit.
 
 **`@_spi(Trimly360Kit)`.** A symbol that Trimly360Kit needs and a caller does not is
-`@_spi(Trimly360Kit) public`. It is never documented as API. Anything else stays
-`package` or `internal`.
+`@_spi(Trimly360Kit) public`. Keep these declarations and the
+`TrimlyMediaKitTestSupport` fixtures source-compatible within a major version.
+Run the Trimly360Kit tests against the MediaKit checkout before releasing changes
+to either surface. Other implementation details stay `package` or `internal`.
 
 **Only system frameworks.** No package dependency.
