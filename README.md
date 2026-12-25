@@ -1,0 +1,108 @@
+# TrimlyMediaKit
+
+A small Swift library for the facts a media file gives without being decoded, on
+Apple platforms: how its container is built, which camera wrote it, how its video
+is encoded for colour, how long one frame lasts, and one shared Core Image context
+for the work that follows. It uses only system frameworks and makes no network
+connections.
+
+It is the base of [Trimly360Kit](https://github.com/zshbleaker/Trimly360Kit) and
+[TrimlyLUTKit](https://github.com/zshbleaker/TrimlyLUTKit), and can be used alone.
+
+## What is in it
+
+| | |
+|---|---|
+| Byte access | `MediaByteSource` (a length and a blocking read of a range), `LocalMediaByteSource`, `MediaDataSource` |
+| Containers | `MP4Container`: the top-level boxes, the movie box at the tail, and a rewrite of that box in place |
+| Cameras | `CameraBody` (maker and serial), the colour profiles of Insta360, DJI and GoPro, `DJIRecordingEdges` (where one DJI recording continues in the next file), `SensorWindow`, `CameraFileExtensions` |
+| Colour | `VideoColorInfo`, `MediaDynamicRange`: how a video track encodes colour, read from its tags and its codec |
+| Timing | `VideoTrackTiming`: the exact frame duration of a track |
+| Rendering | `MediaRenderContext`: one `CIContext` per working space, format, output space and memory target |
+
+## Installation
+
+With SwiftPM, in `Package.swift`:
+
+```swift
+platforms: [.macOS(.v26), .iOS(.v26)],  // and .tvOS(.v26), .visionOS(.v26)
+dependencies: [
+    .package(url: "https://github.com/zshbleaker/TrimlyMediaKit", from: "1.0.0"),
+],
+targets: [
+    .target(name: "MyTarget", dependencies: [.product(name: "TrimlyMediaKit", package: "TrimlyMediaKit")]),
+]
+```
+
+In Xcode: File > Add Package Dependencies, enter
+`https://github.com/zshbleaker/TrimlyMediaKit`, and add the `TrimlyMediaKit` product
+to your target.
+
+The product has automatic linkage. When several dynamic libraries of one app use it,
+Xcode makes it one framework and embeds it once; do not embed a second copy by hand.
+
+## Examples
+
+The colour and the frame duration of a video track, without decoding a frame:
+
+```swift
+func describe(_ track: AVAssetTrack) async -> String {
+    let color = await VideoColorInfo.load(from: track)
+    let frame = await VideoTrackTiming.frameDuration(of: track)
+    let rate = frame.map { 1 / $0.seconds } ?? 0
+    return "\(color.isHDR ? "HDR" : "SDR"), \(color.isLog ? "log, " : "")\(rate) frames per second"
+}
+```
+
+Which camera wrote a file, from the bytes of its container:
+
+```swift
+func recording(of url: URL) throws -> DJIRecordingEdges? {
+    try DJIRecordingEdges.read(LocalMediaByteSource(url: url))
+}
+```
+
+Replacing the movie box at the tail of a file, for example to add track metadata after
+an export. Run it on a blocking queue with exclusive access to the file; a failed write
+puts the original tail back where it can:
+
+```swift
+func addBox(to url: URL, changing movie: (Data) -> Data) throws {
+    try MP4Container.rewriteTail(at: url) { moov in movie(moov) }
+}
+```
+
+A byte source of your own, for a file that a server hands out in ranges. Every reader
+in this package, and in Trimly360Kit, takes one:
+
+```swift
+struct RemoteSource: MediaByteSource {
+    let length: Int64
+    let fetch: @Sendable (Range<Int64>) throws -> Data
+
+    func read(at offset: Int64, count: Int) throws -> Data {
+        try fetch(offset..<(offset + Int64(count)))
+    }
+}
+```
+
+## Compatibility
+
+Versions follow [Semantic Versioning](https://semver.org). Every release says in
+its [changelog](CHANGELOG.md) what it does to what a host may have stored or cached:
+what the same file gives now for the colour classification, the camera facts and the
+frame duration. `VideoColorInfo` is `Codable`; its stored form does not change within
+a major version.
+
+## Symbols for Trimly360Kit
+
+Some symbols are `@_spi(Trimly360Kit) public`: the box walker, the sample table, the
+Insta360 trailer reader and the like. They exist so that Trimly360Kit, in another
+package, can use them. They are not part of the API, carry no compatibility promise
+and change in any release. Trimly360Kit depends on this package with a version range
+that keeps them in step. Do not import them.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). Parts follow the work of other projects, see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

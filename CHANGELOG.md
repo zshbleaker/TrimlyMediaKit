@@ -1,0 +1,20 @@
+# Changelog
+
+All notable changes to this package are described here. It follows
+[Semantic Versioning](https://semver.org).
+
+## [1.0.0] - 2026-12-25
+
+The first version as a package of its own. Until then the code was the
+`TrimlyMediaKit` product of Trimly360Kit 2.0.0, with the same sources and the same module name.
+
+What the same file gives now:
+
+- Camera body, colour profile and recording boundaries: unchanged from Trimly360Kit 2.0.0.
+- Video colour classification and its stored form: unchanged.
+- Frame duration: unchanged.
+
+### Changed
+
+- Symbols that Trimly360Kit used through `package` access are now
+  `@_spi(Trimly360Kit) public`. They are not API.
