@@ -3,6 +3,19 @@
 All notable changes to this package are described here. It follows
 [Semantic Versioning](https://semver.org).
 
+## [1.0.1] - 2026-12-25
+
+What the same file gives now:
+
+- Camera body, colour profile and recording boundaries: unchanged.
+- Video colour classification and its stored form: unchanged.
+- Frame duration: unchanged.
+
+### Changed
+
+- The product is a dynamic library, so that an app embeds a framework named
+  `TrimlyMediaKit.framework` once. With automatic linkage Xcode named it after a hash.
+
 ## [1.0.0] - 2026-12-25
 
 The first version as a package of its own. Until then the code was the

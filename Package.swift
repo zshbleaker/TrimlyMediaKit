@@ -13,9 +13,10 @@ let package = Package(
     name: "TrimlyMediaKit",
     platforms: [.iOS(.v26), .macOS(.v26), .tvOS(.v26), .visionOS(.v26)],
     products: [
-        // Automatic linkage lets Xcode promote this target to one framework when
-        // several dynamic libraries of an app use it, so that every type exists once.
-        .library(name: "TrimlyMediaKit", targets: ["TrimlyMediaKit"]),
+        // Dynamic: an app embeds one framework, which the app, its extensions
+        // and its other frameworks share, so that every type exists once. With
+        // automatic linkage Xcode would name the framework after a hash.
+        .library(name: "TrimlyMediaKit", type: .dynamic, targets: ["TrimlyMediaKit"]),
     ],
     targets: [
         .target(name: "TrimlyMediaKit", swiftSettings: swiftSettings),

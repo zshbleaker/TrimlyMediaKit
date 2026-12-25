@@ -38,8 +38,10 @@ In Xcode: File > Add Package Dependencies, enter
 `https://github.com/zshbleaker/TrimlyMediaKit`, and add the `TrimlyMediaKit` product
 to your target.
 
-The product has automatic linkage. When several dynamic libraries of one app use it,
-Xcode makes it one framework and embeds it once; do not embed a second copy by hand.
+The product is a dynamic library. In an app with extensions, **link it everywhere and
+embed it once**: add the product to every target that imports it, and let only the app
+embed `TrimlyMediaKit.framework`. Libraries that depend on it, such as Trimly360Kit and
+TrimlyLUTKit, link the same framework, so every type exists once.
 
 ## Examples
 
