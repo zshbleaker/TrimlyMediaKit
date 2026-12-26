@@ -3,6 +3,12 @@
 All notable changes to this package are described here. It follows
 [Semantic Versioning](https://semver.org).
 
+## [1.3.0] - 2026-12-27
+
+Adds validated QuickTime lens readings, Insta360 thumbnail identification
+and an explicit HDR transfer initializer for still images. Existing colour
+classification, camera identity, recording boundaries and timing are unchanged.
+
 ## [1.2.0] - 2026-12-27
 
 - Camera body, colour profile and recording boundaries: unchanged.

@@ -352,3 +352,17 @@ extension VideoColorInfo {
             : kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
     }
 }
+
+nonisolated extension VideoColorInfo {
+    /// A still bitmap whose colour space explicitly identifies its HDR transfer.
+    /// The colour space alone says nothing about sample depth or YCbCr encoding.
+    public init(stillColorSpace: CGColorSpace?) {
+        let range = MediaDynamicRange.classify(colorSpace: stillColorSpace)
+        let transfer: String? = switch range {
+        case .hlg: AVVideoTransferFunction_ITU_R_2100_HLG
+        case .pq: AVVideoTransferFunction_SMPTE_ST_2084_PQ
+        case .sdr: nil
+        }
+        self.init(range: range, primaries: nil, transferFunction: transfer, yCbCrMatrix: nil)
+    }
+}
