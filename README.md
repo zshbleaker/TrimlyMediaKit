@@ -13,6 +13,9 @@ It is the base of [Trimly360Kit](https://github.com/zshbleaker/Trimly360Kit) and
 
 | | |
 |---|---|
+| Camera markers | `CameraMetadata`, `HiLightTagDecoder` and `DJIHighlightDecoder` return raw timestamps in seconds. The caller chooses how to merge nearby presses. |
+| Container identification | `MediaContentType.resolve(filename:head:openable:)` uses up to 512 bytes when the filename is inconclusive. |
+| Track metadata | Pass `QuickTimeTrackMetadata.appending(_:toMoovBox:)` to `MP4Container.rewriteTail` to add keyed metadata to the first video track. Existing metadata is preserved. |
 | Byte access | `MediaByteSource` (a length and a blocking read of a range), `LocalMediaByteSource`, `MediaDataSource` |
 | Containers | `MP4Container`: the top-level boxes, the movie box at the tail, and a rewrite of that box in place |
 | Cameras | `CameraBody` (maker and serial), the colour profiles of Insta360, DJI and GoPro, `DJIRecordingEdges` (where one DJI recording continues in the next file), `SensorWindow`, `CameraFileExtensions` |
@@ -27,7 +30,7 @@ With SwiftPM, in `Package.swift`:
 ```swift
 platforms: [.macOS(.v26), .iOS(.v26)],  // and .tvOS(.v26), .visionOS(.v26)
 dependencies: [
-    .package(url: "https://github.com/zshbleaker/TrimlyMediaKit", from: "1.1.0"),
+    .package(url: "https://github.com/zshbleaker/TrimlyMediaKit", from: "1.2.0"),
 ],
 targets: [
     .target(name: "MyTarget", dependencies: [.product(name: "TrimlyMediaKit", package: "TrimlyMediaKit")]),

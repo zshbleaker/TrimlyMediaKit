@@ -3,6 +3,16 @@
 All notable changes to this package are described here. It follows
 [Semantic Versioning](https://semver.org).
 
+## [1.2.0] - 2026-12-27
+
+- Camera body, colour profile and recording boundaries: unchanged.
+- Video colour classification and its stored form: unchanged.
+- Frame duration: unchanged.
+
+Adds camera identification and settings, GoPro HiLight and DJI marker readers,
+QuickTime video track metadata writing and container identification by file header.
+GoPro readers share one GPMF parser.
+
 ## [1.1.0] - 2026-12-25
 
 What the same file gives now:

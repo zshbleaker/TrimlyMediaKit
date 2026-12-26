@@ -49,8 +49,8 @@ public nonisolated struct GoProColorProfile: Equatable, Sendable {
     ///   not say how to convert the colours.
     public static func recording(settings: Data) -> CameraRecording<Self> {
         let bytes = [UInt8](settings)
-        for device in entries(bytes, 0..<bytes.count) where device.key == "DEVC" && device.type == 0 {
-            let settings = entries(bytes, device.payload)
+        for device in GPMF.entries(in: bytes, range: 0..<bytes.count) where device.key == "DEVC" && device.type == 0 {
+            let settings = GPMF.entries(in: bytes, range: device.payload)
             guard let id = settings.first(where: { $0.key == "DVID" }), id.type == UInt8(ascii: "L"),
                   bytes[id.payload].elementsEqual([0, 0, 0, 1]) else { continue }
             func text(_ key: String) -> String? {
@@ -65,28 +65,5 @@ public nonisolated struct GoProColorProfile: Equatable, Sendable {
             )
         }
         return .init()
-    }
-
-    private struct Entry {
-        let key: String
-        let type: UInt8
-        let payload: Range<Int>
-    }
-
-    /// The KLV entries directly inside `range`, up to the zero padding or the
-    /// first one that would run past it.
-    private static func entries(_ bytes: [UInt8], _ range: Range<Int>) -> [Entry] {
-        var result: [Entry] = []
-        var offset = range.lowerBound
-        while offset + 8 <= range.upperBound, bytes[offset] != 0 {
-            let length = Int(bytes[offset + 5]) * (Int(bytes[offset + 6]) << 8 | Int(bytes[offset + 7]))
-            let start = offset + 8
-            guard start + length <= range.upperBound else { break }
-            result.append(Entry(
-                key: MP4Bytes.fourCC(bytes, offset), type: bytes[offset + 4], payload: start..<(start + length)
-            ))
-            offset = start + (length + 3) / 4 * 4
-        }
-        return result
     }
 }

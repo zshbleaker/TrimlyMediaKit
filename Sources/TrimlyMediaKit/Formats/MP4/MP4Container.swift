@@ -15,11 +15,21 @@ public nonisolated enum MP4Container {
     ///
     /// - Throws: The errors of `source` as they are.
     public static func topLevelBoxes(_ source: any MediaByteSource) throws -> [TopLevelBox] {
+        try topLevelBoxes(source, headerOnly: false)
+    }
+
+    static func topLevelBoxes(_ source: any MediaByteSource, headerOnly: Bool) throws -> [TopLevelBox] {
         var walk = TopLevelWalk(source: source)
         var boxes: [TopLevelBox] = []
         var offset: Int64 = 0
-        while boxes.count < maxBoxes {
-            let bytes = try walk.bytes(at: offset, count: 16, readAtLeast: boxes.isEmpty ? chunkLength : 16)
+        while boxes.count < maxBoxes, offset < source.length {
+            // Marker scans skip even the first bytes after the mdat header.
+            let width = headerOnly ? 8 : 16
+            let request = !headerOnly && boxes.isEmpty ? chunkLength : width
+            var bytes = try walk.bytes(at: offset, count: width, readAtLeast: request)
+            if headerOnly, bytes.count == 8, MP4Bytes.u32(bytes, 0) == 1 {
+                bytes = try walk.bytes(at: offset, count: 16, readAtLeast: 16)
+            }
             guard let header = header(bytes), MP4Bytes.isPrintableType(bytes, 4) else { break }
             if header.size != 0, header.size < Int64(header.headerLength) { break }
             boxes.append(TopLevelBox(type: header.type, offset: offset, size: header.size == 0 ? nil : header.size, headerLength: header.headerLength))
