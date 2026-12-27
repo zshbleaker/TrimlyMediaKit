@@ -28,6 +28,26 @@ public nonisolated enum VideoTrackTiming {
     ) async -> (nominalRate: Double?, frameDuration: CMTime?) {
         let shortest = try? await track.load(.minFrameDuration)
         let rate = try? await track.load(.nominalFrameRate)
+        return await resolve(from: track, shortest: shortest, rate: rate, allowingSampleReads: allowingSampleReads)
+    }
+
+    /// Reuse the timing fields already loaded from this track. Only a
+    /// suspicious minimum duration can trigger the optional cursor fallback.
+    public static func resolve(
+        from track: AVAssetTrack, using timing: MediaTrackSnapshot, allowingSampleReads: Bool
+    ) async -> (nominalRate: Double?, frameDuration: CMTime?) {
+        // AVFoundation returning an invalid minimum used to trigger the
+        // fallback. A skipped or failed minimum never did.
+        let shortest = timing.minFrameDuration == .undeclared ? CMTime.invalid : timing.minFrameDuration.loaded
+        return await resolve(
+            from: track, shortest: shortest, rate: timing.nominalFrameRate.loaded,
+            allowingSampleReads: allowingSampleReads
+        )
+    }
+
+    private static func resolve(
+        from track: AVAssetTrack, shortest: CMTime?, rate: Float?, allowingSampleReads: Bool
+    ) async -> (nominalRate: Double?, frameDuration: CMTime?) {
         var samples: [CMTime] = []
         if allowingSampleReads, let shortest, !isRegular(shortest, rate: rate), (try? await track.load(.canProvideSampleCursors)) == true {
             // A cursor can wait for the asset's resource loader, so it must

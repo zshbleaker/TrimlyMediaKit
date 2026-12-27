@@ -31,6 +31,17 @@ extension CameraMetadata {
 
         public init(payload: Data) { self.payload = payload }
 
+        /// Preserve opaque identifiers, including embedded zero bytes. Only
+        /// remove a NUL suffix from an otherwise printable ASCII identifier.
+        public var matchingBytes: Data? {
+            guard let end = payload.lastIndex(where: { $0 != 0 }) else { return nil }
+            let prefix = payload[...end]
+            if prefix.count < payload.count, prefix.allSatisfy({ (32...126).contains($0) }) {
+                return Data(prefix)
+            }
+            return payload
+        }
+
         public var nullTerminatedPrefix: Data? {
             let prefix = payload.prefix { $0 != 0 }
             return prefix.isEmpty ? nil : Data(prefix)

@@ -3,6 +3,18 @@
 All notable changes to this package are described here. It follows
 [Semantic Versioning](https://semver.org).
 
+## [1.4.1] - 2026-12-27
+
+- Camera body, colour profile and recording boundaries: unchanged.
+- Video colour classification and its stored form: unchanged.
+- Frame duration: unchanged.
+
+Adds opt-in track snapshots, explicit read states, task-local request
+observation, grouped playback properties and per-association results.
+Timing resolution can reuse the loaded minimum and nominal rate. The new
+CAME matching accessor preserves embedded zeros. Existing accessors retain
+their previous behaviour.
+
 ## [1.4.0] - 2026-12-27
 
 - Camera body, colour profile and recording boundaries: unchanged.

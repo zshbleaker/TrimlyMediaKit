@@ -78,8 +78,10 @@ public nonisolated struct CameraBody: Hashable, Sendable {
     ///   user data (`moov/udta/CAME`), without the box header.
     /// - Returns: Nil when it is too short, or a placeholder.
     public init?(goProCameraID: Data) {
+        guard goProCameraID.count >= 8,
+              goProCameraID.count <= (Self.plausibleLength.upperBound - "CAME-".utf8.count) / 2,
+              Set(goProCameraID).count >= Self.minimumDistinctCharacters else { return nil }
         self.init(maker: .goPro, serial: "CAME-" + goProCameraID.map { String(format: "%02X", $0) }.joined(), model: nil)
-        guard goProCameraID.count >= 8, Set(goProCameraID).count >= Self.minimumDistinctCharacters else { return nil }
     }
 
     public static func == (lhs: Self, rhs: Self) -> Bool {

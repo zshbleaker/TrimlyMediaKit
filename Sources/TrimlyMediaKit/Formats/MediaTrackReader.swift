@@ -55,12 +55,41 @@ public nonisolated enum MediaTrackReader {
     public static func associatedTrackIDs(
         of track: AVAssetTrack, types: [AVAssetTrack.AssociationType]
     ) async throws -> [AVAssetTrack.AssociationType: [CMPersistentTrackID]] {
-        let available = Set(try await track.load(.availableTrackAssociationTypes))
-        var ids: [AVAssetTrack.AssociationType: [CMPersistentTrackID]] = [:]
-        for type in types where available.contains(type) {
-            ids[type] = (try? await track.loadAssociatedTracks(ofType: type).map(\.trackID)) ?? []
+        try await associationReads(of: track, types: types).compactMapValues { result in
+            if case .undeclared = result { return nil }
+            return result.loaded ?? []
         }
-        return ids
+    }
+
+    /// A missing type is undeclared. A failed lookup is distinct from a
+    /// successful lookup with zero targets. Unrequested types have no entry.
+    public static func associationReads(
+        of track: AVAssetTrack, types: [AVAssetTrack.AssociationType]
+    ) async throws -> [AVAssetTrack.AssociationType: TrackRead<[CMPersistentTrackID]>] {
+        guard !types.isEmpty else { return [:] }
+        let available = Set(try await track.load(.availableTrackAssociationTypes))
+        var results: [AVAssetTrack.AssociationType: TrackRead<[CMPersistentTrackID]>] = [:]
+        for type in types where results[type] == nil {
+            guard available.contains(type) else {
+                results[type] = .undeclared
+                continue
+            }
+            do {
+                results[type] = .value(try await track.loadAssociatedTracks(ofType: type).map(\.trackID))
+            } catch {
+                results[type] = .failed
+            }
+        }
+        return results
+    }
+
+    /// Load playback properties together. The caller can inspect a format
+    /// extension synchronously without loading the descriptions a second time.
+    public static func audioProperties(
+        of track: AVAssetTrack, matching predicate: (CMFormatDescription) -> Bool
+    ) async throws -> (isEnabled: Bool, timeRange: CMTimeRange, formats: [TrackFormat], matches: Bool) {
+        let (enabled, range, descriptions) = try await track.load(.isEnabled, .timeRange, .formatDescriptions)
+        return (enabled, range, descriptions.map(TrackFormat.init), descriptions.contains(where: predicate))
     }
 
     /// Empty or mixed descriptions cannot establish a boxed metadata track.

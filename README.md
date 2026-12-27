@@ -57,6 +57,31 @@ the half-open edit window. Multiple presented edits, scaling or missing edits
 return nil. `VideoTrackTiming.read(from:allowingSampleReads:)` lets metadata
 queries skip the sample table.
 
+## Selected track properties
+
+```swift
+import AVFoundation
+import TrimlyMediaKit
+
+func enabledAudio(_ asset: AVAsset) async -> [CMPersistentTrackID]? {
+    let result = await MediaTrackReader.tracks(
+        in: asset, mediaType: .audio, selection: .all, fields: [.isEnabled]
+    )
+    return result.loaded?.filter { $0.isEnabled == .value(true) }.map(\.trackID)
+}
+```
+
+`TrackRead` distinguishes `.notRequested`, `.failed`, `.undeclared` and
+`.value`. A successful search with no tracks gives `.value([])`. Use
+`snapshot(of:fields:)` on an existing track. The snapshot preserves an
+indefinite range and reads no samples. Its frame duration uses the requested
+minimum and nominal rate. To allow sample inspection, pass the same snapshot
+to `VideoTrackTiming.resolve`. The task-local `MediaTrackReader.$onRequest`
+counts snapshot property loads and track searches, including cached requests.
+
+`CameraMetadata.GoProIdentifier.matchingBytes` retains embedded zero bytes
+and trims trailing zero padding only for printable ASCII identifiers.
+
 ## Installation
 
 With SwiftPM, in `Package.swift`:
@@ -64,7 +89,7 @@ With SwiftPM, in `Package.swift`:
 ```swift
 platforms: [.macOS(.v26), .iOS(.v26)],  // and .tvOS(.v26), .visionOS(.v26)
 dependencies: [
-    .package(url: "https://github.com/zshbleaker/TrimlyMediaKit", from: "1.4.0"),
+    .package(url: "https://github.com/zshbleaker/TrimlyMediaKit", from: "1.4.1"),
 ],
 targets: [
     .target(name: "MyTarget", dependencies: [.product(name: "TrimlyMediaKit", package: "TrimlyMediaKit")]),
