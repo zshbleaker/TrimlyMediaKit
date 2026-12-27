@@ -108,8 +108,7 @@ extension VideoColorInfo {
         // one) and is handled via LUT as a wide-gamut SDR-style source, so its
         // presence must suppress the gamut fallback below.
         let logTransferFunction = extensions[kCVImageBufferLogTransferFunctionKey as String] as? String
-        let declaredBits = (extensions[kCMFormatDescriptionExtension_BitsPerComponent as String] as? NSNumber)?
-            .intValue
+        let declaredBits = (extensions[kCMFormatDescriptionExtension_BitsPerComponent as String] as? NSNumber)?.intValue
 
         let hdrTransferFunctions: Set<String> = [
             kCVImageBufferTransferFunction_ITU_R_2100_HLG as String,
@@ -138,7 +137,9 @@ extension VideoColorInfo {
             primaries: primaries,
             transferFunction: transferFunction,
             yCbCrMatrix: matrix,
-            bitsPerComponent: declaredBits ?? codecType.flatMap(Self.impliedBitsPerComponent),
+            bitsPerComponent: declaredBits ?? codecType.flatMap {
+                MediaCodecID(mediaType: kCMMediaType_Video, subtype: $0).proRes?.impliedDepth
+            },
             logTransferFunction: logTransferFunction,
             dolbyVisionProfile: dolbyVisionProfile(in: extensions)
         )
@@ -165,19 +166,10 @@ extension VideoColorInfo {
         return Int(data[data.startIndex + 2]) >> 1
     }
 
-    /// Bit depth a codec guarantees on its own. ProRes 422 is 10-bit and
-    /// 4444 is 12-bit by definition; everything else has to say so.
-    private static func impliedBitsPerComponent(_ codecType: FourCharCode) -> Int? {
-        switch codecType {
-        case kCMVideoCodecType_AppleProRes4444, kCMVideoCodecType_AppleProRes4444XQ:
-            return 12
-        case kCMVideoCodecType_AppleProRes422, kCMVideoCodecType_AppleProRes422HQ,
-             kCMVideoCodecType_AppleProRes422LT, kCMVideoCodecType_AppleProRes422Proxy,
-             kCMVideoCodecType_AppleProResRAW, kCMVideoCodecType_AppleProResRAWHQ:
-            return 10
-        default:
-            return nil
-        }
+    static func declaredDepth(in extensions: [String: Any]) -> Int? {
+        guard let number = extensions[kCMFormatDescriptionExtension_BitsPerComponent as String] as? NSNumber,
+              let bits = Int(exactly: number), bits > 0 else { return nil }
+        return bits
     }
 
     /// Reads the first format description of a video track. ``unknownSDR`` when
@@ -187,11 +179,7 @@ extension VideoColorInfo {
               let desc = formatDescriptions.first else {
             return .unknownSDR
         }
-        let extensions = CMFormatDescriptionGetExtensions(desc) as? [String: Any] ?? [:]
-        return classify(
-            extensions: extensions,
-            codecType: CMFormatDescriptionGetMediaSubType(desc)
-        )
+        return VideoFormatFacts(desc)?.color ?? .unknownSDR
     }
 
     /// Reads the first video track of an asset. ``unknownSDR`` when there is
@@ -246,7 +234,15 @@ extension VideoColorInfo {
         )
     }
 
-    /// Whether the source is Apple Log / Apple Log 2.
+    /// Known markings only. Unknown values remain in `logTransferFunction`.
+    public enum LogTransfer: String, Sendable {
+        case appleLog = "AppleLog"
+        case appleLog2 = "AppleLog2"
+    }
+
+    public var knownLogTransfer: LogTransfer? { logTransferFunction.flatMap(LogTransfer.init(rawValue:)) }
+
+    /// Whether any log key is present, including an unfamiliar marking.
     public var isLog: Bool { logTransferFunction != nil }
 
     /// An HDR range nothing tagged: `classify`'s BT.2020-without-transfer

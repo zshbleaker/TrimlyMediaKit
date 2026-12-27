@@ -23,6 +23,40 @@ It is the base of [Trimly360Kit](https://github.com/zshbleaker/Trimly360Kit) and
 | Timing | `VideoTrackTiming`: the exact frame duration of a track |
 | Rendering | `MediaRenderContext`: one `CIContext` per working space, format, output space and memory target |
 
+## Formats and edits
+
+A description belongs to the supplied asset, which can be a virtual movie.
+The original container, a track's natural size and a format's encoded dimensions
+are separate facts. `formats(of:)` preserves order and throws on a failed load.
+Use `TrackFormat(description)` for a description already loaded. A missing
+declared depth stays nil even when ProRes supplies an effective depth.
+`knownLogTransfer` recognizes Apple Log and Apple Log 2. Unknown values remain
+in `logTransferFunction`.
+
+```swift
+import AVFoundation
+import TrimlyMediaKit
+
+func inspect(_ track: AVAssetTrack, selection: CMTimeRange) async throws {
+    let formats = try await MediaTrackReader.formats(of: track)
+    for format in formats {
+        if let video = format.video {
+            print(video.codec.code, video.declaredBitsPerComponent as Any,
+                  video.color.bitsPerComponent as Any)
+        }
+    }
+    guard let edit = TrackTimeMapping(segments: try await track.load(.segments)),
+          let window = edit.mediaRange(forAssetRange: selection) else { return }
+    print(window.start.seconds, window.end.seconds)
+}
+```
+
+A cursor uses media time. Map its PTS back with `assetTime(forMediaTime:)`.
+Point conversions allow decoder preroll. Only the range conversion clips to
+the half-open edit window. Multiple presented edits, scaling or missing edits
+return nil. `VideoTrackTiming.read(from:allowingSampleReads:)` lets metadata
+queries skip the sample table.
+
 ## Installation
 
 With SwiftPM, in `Package.swift`:
@@ -30,7 +64,7 @@ With SwiftPM, in `Package.swift`:
 ```swift
 platforms: [.macOS(.v26), .iOS(.v26)],  // and .tvOS(.v26), .visionOS(.v26)
 dependencies: [
-    .package(url: "https://github.com/zshbleaker/TrimlyMediaKit", from: "1.2.0"),
+    .package(url: "https://github.com/zshbleaker/TrimlyMediaKit", from: "1.4.0"),
 ],
 targets: [
     .target(name: "MyTarget", dependencies: [.product(name: "TrimlyMediaKit", package: "TrimlyMediaKit")]),

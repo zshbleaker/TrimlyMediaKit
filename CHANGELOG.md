@@ -3,6 +3,18 @@
 All notable changes to this package are described here. It follows
 [Semantic Versioning](https://semver.org).
 
+## [1.4.0] - 2026-12-27
+
+- Camera body, colour profile and recording boundaries: unchanged.
+- Video colour classification and its stored form: unchanged.
+- Frame duration: unchanged.
+
+Adds TrackTimeMapping for a single unit-rate edit, exact codec identities,
+ordered audio and video format facts, declared depth, HDR payloads, typed
+Log markings, timecode samples and independent track queries. CameraMetadata
+now exposes shared recording hints, ordered metadata items and CAME bytes.
+VideoTrackTiming.read can skip sample reads.
+
 ## [1.3.0] - 2026-12-27
 
 Adds validated QuickTime lens readings, Insta360 thumbnail identification

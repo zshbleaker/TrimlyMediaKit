@@ -18,10 +18,18 @@ public nonisolated enum VideoTrackTiming {
     /// frames a second. A duration under half the average is therefore not
     /// believed, and the most common one of the first samples is taken.
     public static func frameDuration(of track: AVAssetTrack) async -> CMTime? {
+        await read(from: track, allowingSampleReads: true).frameDuration
+    }
+
+    /// The nominal rate and regular duration can differ. Both use the same
+    /// property loads. Disable the cursor fallback for metadata-only requests.
+    public static func read(
+        from track: AVAssetTrack, allowingSampleReads: Bool
+    ) async -> (nominalRate: Double?, frameDuration: CMTime?) {
         let shortest = try? await track.load(.minFrameDuration)
         let rate = try? await track.load(.nominalFrameRate)
         var samples: [CMTime] = []
-        if let shortest, !isRegular(shortest, rate: rate), (try? await track.load(.canProvideSampleCursors)) == true {
+        if allowingSampleReads, let shortest, !isRegular(shortest, rate: rate), (try? await track.load(.canProvideSampleCursors)) == true {
             // A cursor can wait for the asset's resource loader, so it must
             // not block a thread of the cooperative pool.
             // Safety: nothing else uses the track until the block resumes.
@@ -32,7 +40,8 @@ public nonisolated enum VideoTrackTiming {
                 }
             }
         }
-        return frameDuration(shortest: shortest, rate: rate, samples: samples)
+        let nominal = rate.flatMap { $0.isFinite && $0 > 0 ? Double($0) : nil }
+        return (nominal, frameDuration(shortest: shortest, rate: rate, samples: samples))
     }
 
     @_spi(Trimly360Kit) public static func frameDuration(shortest: CMTime?, rate: Float?, samples: [CMTime]) -> CMTime? {

@@ -44,3 +44,16 @@ struct ReadmeExamplesTests {
         #expect(try recording(of: url) == nil)
     }
 }
+
+func inspect(_ track: AVAssetTrack, selection: CMTimeRange) async throws {
+    let formats = try await MediaTrackReader.formats(of: track)
+    for format in formats {
+        if let video = format.video {
+            print(video.codec.code, video.declaredBitsPerComponent as Any,
+                  video.color.bitsPerComponent as Any)
+        }
+    }
+    guard let edit = TrackTimeMapping(segments: try await track.load(.segments)),
+          let window = edit.mediaRange(forAssetRange: selection) else { return }
+    print(window.start.seconds, window.end.seconds)
+}

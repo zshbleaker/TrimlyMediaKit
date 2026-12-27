@@ -29,11 +29,57 @@ public nonisolated enum CameraMetadata {
         return nil
     }
 
+    /// One import pass can share these values between camera and marker readers.
+    /// Matching atoms are taken from ISO user data before QuickTime user data,
+    /// in item order within each format. No asset or media bytes are retained.
+    public struct RecordingHints: Sendable {
+        public let software: String?
+        public let settings: Data?
+        public let hasAmbarellaAtom: Bool
+        let hmmt: Data?
+
+        public var highlights: [Double] {
+            CameraMetadata.highlights(hmmt: hmmt, gpmf: settings)
+        }
+
+        public func mayBeInsta360(named name: String) -> Bool {
+            CameraMetadata.isInsta360Name(name) || hasAmbarellaAtom
+        }
+    }
+
+    public static func recordingHints(in asset: AVAsset) async -> RecordingHints {
+        var hmmt: Data?
+        var gpmf: Data?
+        var ambarella = false
+        for format in [AVMetadataFormat.isoUserData, .quickTimeUserData] {
+            let items = (try? await asset.loadMetadata(for: format)) ?? []
+            for item in items {
+                guard let id = item.identifier?.rawValue else { continue }
+                if hmmt == nil, hmmtIdentifiers.contains(id) { hmmt = try? await item.load(.dataValue) }
+                if gpmf == nil, gpmfIdentifiers.contains(id) { gpmf = try? await item.load(.dataValue) }
+                if ambarellaIdentifiers.contains(id) { ambarella = true }
+            }
+            if hmmt != nil && gpmf != nil { break }
+        }
+        return RecordingHints(software: await software(of: asset), settings: gpmf,
+                              hasAmbarellaAtom: ambarella, hmmt: hmmt)
+    }
+
+    private static let ambarellaIdentifiers: Set<String> = ["uiso/AMBA", "udta/AMBA"]
+
+    private static func isInsta360Name(_ name: String) -> Bool {
+        (name as NSString).pathExtension.lowercased() == "insv"
+    }
+
     /// Raw GoPro timestamps from both tables. A press may appear twice.
     public static func highlights(in asset: AVAsset) async -> [Double] {
         let hmmt = await atom(hmmtIdentifiers, in: asset)
         let gpmf = await settings(in: asset)
-        return (hmmt.map(HiLightTagDecoder.decode) ?? []) + (gpmf.map(HiLightTagDecoder.decodeGPMF) ?? [])
+        return highlights(hmmt: hmmt, gpmf: gpmf)
+    }
+
+    private static func highlights(hmmt: Data?, gpmf: Data?) -> [Double] {
+        (hmmt.map(HiLightTagDecoder.decode) ?? []) + (gpmf.map(HiLightTagDecoder.decodeGPMF) ?? [])
     }
 
     /// Whether this is the GoPro CAME identifier.
@@ -66,10 +112,10 @@ public nonisolated enum CameraMetadata {
     /// chip (MEASURED on the X5, 2026-12-22; reported for the ONE X2, ONE R,
     /// Ace Pro 2 and GO Ultra). A Studio export keeps the atom, not the trailer.
     public static func mayBeInsta360(_ asset: AVAsset, named name: String) async -> Bool {
-        if (name as NSString).pathExtension.lowercased() == "insv" { return true }
+        if isInsta360Name(name) { return true }
         for format in [AVMetadataFormat.isoUserData, .quickTimeUserData] {
             let items = (try? await asset.loadMetadata(for: format)) ?? []
-            if items.contains(where: { ["uiso/AMBA", "udta/AMBA"].contains($0.identifier?.rawValue) }) { return true }
+            if items.contains(where: { ambarellaIdentifiers.contains($0.identifier?.rawValue ?? "") }) { return true }
         }
         return false
     }
