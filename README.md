@@ -173,6 +173,11 @@ Insta360 trailer reader and the like. Trimly360Kit uses them across package boun
 Keep these symbols and the shared test fixtures source-compatible within a major
 version of TrimlyMediaKit. Other clients use the public API.
 
+## Used in Trimly
+
+[Trimly](https://apps.apple.com/app/id6773276396) uses this library throughout,
+and the library continues to change with that app.
+
 ## Licence
 
 MIT, see [LICENSE](LICENSE). Parts follow the work of other projects, see
